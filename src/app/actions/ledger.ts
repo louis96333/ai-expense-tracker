@@ -2,7 +2,7 @@
 
 import { getCurrentUser } from "@/lib/dal";
 import { connectDB } from "@/lib/mongodb";
-import { SIGNUP_CODE } from "@/lib/invite";
+import { isValidInviteCode } from "@/lib/invite";
 import { Expense } from "@/models/Expense";
 import { User } from "@/models/User";
 
@@ -16,7 +16,7 @@ export async function joinSharedLedger(_state: JoinSharedState, formData: FormDa
 
   const code = String(formData.get("code") ?? "").trim();
   if (!code) return { error: "請輸入驗證碼" };
-  if (code !== SIGNUP_CODE) return { error: "驗證碼錯誤" };
+  if (!isValidInviteCode(code)) return { error: "驗證碼錯誤" };
 
   // Personal expenses stay private unless the user explicitly chose to bring them along.
   const moveExisting = formData.get("moveExisting") === "on";

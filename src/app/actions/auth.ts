@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { connectDB } from "@/lib/mongodb";
 import { createSession, deleteSession } from "@/lib/session";
 import { User, type Ledger } from "@/models/User";
-import { SIGNUP_CODE } from "@/lib/invite";
+import { isValidInviteCode } from "@/lib/invite";
 
 export type AuthFormState =
   | {
@@ -34,7 +34,7 @@ export async function signup(_state: AuthFormState, formData: FormData): Promise
   // Only the shared ledger needs the invite code.
   if (ledger === "shared") {
     if (!code) errors.code = "請輸入驗證碼";
-    else if (code !== SIGNUP_CODE) errors.code = "驗證碼錯誤";
+    else if (!isValidInviteCode(code)) errors.code = "驗證碼錯誤";
   }
   if (Object.keys(errors).length) return { errors, values };
 
