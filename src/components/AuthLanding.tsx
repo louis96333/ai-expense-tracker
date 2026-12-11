@@ -55,10 +55,10 @@ export function AuthLanding({ children }: { children: React.ReactNode }) {
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-accent shadow-card ring-1 ring-black/5 backdrop-blur">
               ✨ AI 智慧記帳
             </span>
-            <h1 className="mt-4 text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+            <h1 className="mt-4 text-4xl font-extrabold leading-tight tracking-tight text-zinc-900 sm:text-5xl">
               一句話，
               <br />
-              就<span className="bg-gradient-to-r from-[#2f86ea] to-[#174f9e] bg-clip-text text-transparent">記好一筆帳</span>
+              就記好一筆帳
             </h1>
             <p className="mt-4 max-w-md text-base leading-relaxed text-zinc-500 sm:text-lg">
               像傳訊息一樣輸入你的花費，AI 自動拆成一筆筆帳目。自己記帳，或和家人朋友共用一本帳。
