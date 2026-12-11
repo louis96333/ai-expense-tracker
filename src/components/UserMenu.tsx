@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { logout } from "@/app/actions/auth";
 import { JoinSharedSheet } from "./JoinSharedSheet";
+import { clearApiKey, useApiKey } from "@/lib/api-key";
 
 type MenuUser = { name: string; email: string; ledger: "personal" | "shared" };
 
-/** Avatar button that opens a small menu with the account info, 加入共同記帳本 and 登出. */
-export function UserMenu({ user }: { user: MenuUser }) {
+/** Avatar button that opens a small menu with the account info, API key, 加入共同記帳本 and 登出. */
+export function UserMenu({ user, onOpenApiKey }: { user: MenuUser; onOpenApiKey: () => void }) {
+  const apiKey = useApiKey();
   const [open, setOpen] = useState(false);
   const [joining, setJoining] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -39,6 +41,16 @@ export function UserMenu({ user }: { user: MenuUser }) {
             <p className="truncate font-semibold text-zinc-900">{user.name}</p>
             <p className="truncate text-xs text-zinc-400">{user.email}</p>
           </div>
+          <button
+            onClick={() => {
+              setOpen(false);
+              onOpenApiKey();
+            }}
+            className="flex w-full items-center justify-between border-b border-zinc-100 px-4 py-3 text-left text-sm text-zinc-800 active:bg-zinc-50"
+          >
+            <span>🔑 OpenAI API Key</span>
+            <span className={`text-xs ${apiKey ? "text-emerald-600" : "text-amber-600"}`}>{apiKey ? "已設定" : "未設定"}</span>
+          </button>
           {user.ledger === "personal" && (
             <button
               onClick={() => {
@@ -50,7 +62,7 @@ export function UserMenu({ user }: { user: MenuUser }) {
               👥 加入共同記帳本
             </button>
           )}
-          <form action={logout}>
+          <form action={logout} onSubmit={() => clearApiKey()}>
             <button type="submit" className="w-full px-4 py-3 text-left text-sm text-red-600 active:bg-red-50">
               登出
             </button>

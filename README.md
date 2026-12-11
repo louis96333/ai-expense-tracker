@@ -1,5 +1,12 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## OpenAI API Key（BYOK）
+
+AI 記帳採用 BYOK（Bring Your Own Key）模式：每位使用者在右上角選單的「🔑 OpenAI API Key」輸入自己的金鑰。
+金鑰只存在使用者的瀏覽器（localStorage），每次記帳時以 `X-OpenAI-Key` header 送到 `/api/analyze`，
+伺服器只用它呼叫 OpenAI，不會儲存或記錄。登出（或登入過期）時會自動從瀏覽器清除。伺服器端不需要設定 `OPENAI_API_KEY`
+（`OPENAI_MODEL` 仍可用來指定模型，預設 `gpt-4o-mini`）。
+
 ## Getting Started
 
 First, run the development server:

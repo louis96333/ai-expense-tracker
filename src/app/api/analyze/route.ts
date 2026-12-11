@@ -6,8 +6,9 @@ import { CATEGORIES, todayKey } from "@/lib/expense";
 import { toExpenseItem } from "@/lib/expense-server";
 import { getCurrentUser } from "@/lib/dal";
 
-// Server-only: the API key never reaches the browser.
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+// BYOK: each request brings the user's own OpenAI key in this header.
+// It is used for this one call only: never stored, never logged.
+const API_KEY_HEADER = "x-openai-key";
 const MODEL = process.env.OPENAI_MODEL ?? "gpt-4o-mini";
 
 // Structured output schema: OpenAI guarantees the reply matches this shape.
@@ -58,9 +59,14 @@ export async function POST(req: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "請先登入" }, { status: 401 });
 
-  if (!process.env.OPENAI_API_KEY) {
-    return NextResponse.json({ error: "OPENAI_API_KEY is not set" }, { status: 500 });
+  const apiKey = req.headers.get(API_KEY_HEADER)?.trim();
+  if (!apiKey) {
+    return NextResponse.json({ error: "請先在右上角選單設定你的 OpenAI API Key" }, { status: 400 });
   }
+  if (!apiKey.startsWith("sk-") || apiKey.length > 300 || /\s/.test(apiKey)) {
+    return NextResponse.json({ error: "OpenAI API Key 格式不正確" }, { status: 400 });
+  }
+  const openai = new OpenAI({ apiKey, maxRetries: 1 });
 
   let text: unknown;
   try {
@@ -94,8 +100,19 @@ export async function POST(req: Request) {
     });
     result = JSON.parse(response.output_text);
   } catch (err) {
-    console.error("OpenAI API error:", err);
+    // Don't 401 here: the client treats 401 as "session ended" and logs the user out.
+    if (err instanceof OpenAI.AuthenticationError) {
+      return NextResponse.json({ error: "OpenAI API Key 無效，請到右上角選單重新設定" }, { status: 400 });
+    }
+    if (err instanceof OpenAI.PermissionDeniedError) {
+      return NextResponse.json({ error: `這個 API Key 沒有使用 ${MODEL} 的權限` }, { status: 403 });
+    }
+    if (err instanceof OpenAI.RateLimitError) {
+      return NextResponse.json({ error: "OpenAI 額度不足或請求太頻繁，請檢查你的 OpenAI 帳號" }, { status: 429 });
+    }
+    // Log only status/message, never the error object (its request details could carry the key).
     const message = err instanceof Error ? err.message : "OpenAI request failed";
+    console.error("OpenAI API error:", err instanceof OpenAI.APIError ? err.status : "", message);
     return NextResponse.json({ error: `OpenAI: ${message}` }, { status: 502 });
   }
 

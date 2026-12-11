@@ -10,6 +10,8 @@ import { YearStats } from "./YearStats";
 import { UserMenu } from "./UserMenu";
 import { EditExpenseSheet } from "./EditExpenseSheet";
 import { apiFetch } from "@/lib/api-client";
+import { ApiKeySheet } from "./ApiKeySheet";
+import { API_KEY_HEADER, getApiKey } from "@/lib/api-key";
 
 const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
 type Tab = "list" | "stats";
@@ -44,6 +46,8 @@ export function ExpenseApp({
   const [toast, setToast] = useState<string | null>(null);
   const [editing, setEditing] = useState<ExpenseItem | null>(null);
   const closeEditor = useCallback(() => setEditing(null), []);
+  const [keySheet, setKeySheet] = useState(false);
+  const closeKeySheet = useCallback(() => setKeySheet(false), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -88,12 +92,17 @@ export function ExpenseApp({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!text.trim() || submitting) return;
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      setKeySheet(true); // BYOK: ask for the user's own key first
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
       const { expenses: added } = await apiFetch<{ expenses: ExpenseItem[] }>("/api/analyze", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", [API_KEY_HEADER]: apiKey },
         body: JSON.stringify({ text }),
       });
       if (added.length === 0) {
@@ -123,7 +132,7 @@ export function ExpenseApp({
               {user.ledger === "shared" ? "👥 共同記帳本" : "👤 個人記帳本"}
             </span>
           </p>
-          <UserMenu user={user} />
+          <UserMenu user={user} onOpenApiKey={() => setKeySheet(true)} />
         </div>
         <div className="flex items-center justify-between px-4 pb-3">
           <button
@@ -242,6 +251,8 @@ export function ExpenseApp({
           }}
         />
       )}
+
+      {keySheet && <ApiKeySheet onClose={closeKeySheet} onSaved={() => setToast("已儲存 API Key")} />}
 
       {/* Toast */}
       {toast && (
